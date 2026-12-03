@@ -24,6 +24,6 @@ and save it in this folder as `creditcard_fraud.csv`.
   (0.17%).
 - Fraud is rare and unevenly spread across the day: the fraud rate
   is highest around 02:00 (1.45%) and 04:00 (1.04%).
-- Fraud amounts average $122.21 against $88.29 for legitimate
-  transactions, but the median fraud amount is lower ($9.25 vs
+- Fraud amounts average $123.87 against $88.41 for legitimate
+  transactions, but the median fraud amount is lower ($9.82 vs
   $22.00) — most frauds are small, with a few large ones.
