@@ -102,6 +102,20 @@ if "decisions" not in st.session_state:
 if "current_transaction" not in st.session_state:
     st.session_state.current_transaction = None
 
+
+def record_decision():
+    """Store the analyst's decision before the script reruns.
+
+    A button callback runs before the rest of the script, so the
+    tally above already includes the new decision on the same click.
+    Without this, the counts were computed before the button was
+    handled and lagged one click behind.
+    """
+    choice = st.session_state["queue_choice"]
+    decision = st.session_state.get(f"decision_{choice}")
+    if decision is not None:
+        st.session_state.decisions[int(choice)] = decision
+
 st.title("🛡️ Fraud Operations Centre")
 st.caption(
     "Live fraud scoring on real transactions — ensemble of tuned XGBoost "
@@ -237,6 +251,7 @@ with tab_ops:
     choice = st.selectbox(
         "Pick a transaction from the queue",
         options=queue["Rank"].tolist(),
+        key="queue_choice",
         format_func=lambda rank: (
             f"#{rank} — ${queue.loc[queue['Rank'] == rank, 'Amount'].iloc[0]:,.2f} "
             f"— probability "
@@ -258,19 +273,24 @@ with tab_ops:
         horizontal=True,
         key=f"decision_{choice}",
     )
-    if st.button("Record decision"):
+    if st.button("Record decision", on_click=record_decision):
         st.session_state.decisions[int(choice)] = decision
         st.success(
             f"Recorded: #{choice} marked {decision}. "
             f"This transaction was actually "
             f"{'fraud' if row['Class'] == 1 else 'legitimate'}."
         )
-    st.dataframe(
-        queue[["Rank", "Amount", "probability", "Decision"]].rename(
-            columns={"probability": "Fraud probability"}
-        ),
-        use_container_width=True,
+    display_queue = pd.DataFrame(
+        {
+            "Rank": queue["Rank"],
+            "Amount": queue["Amount"].map(lambda value: f"${value:,.2f}"),
+            "Fraud probability": queue["probability"].map(
+                lambda value: f"{value:.1%}"
+            ),
+            "Decision": queue["Decision"],
+        }
     )
+    st.dataframe(display_queue, use_container_width=True)
 
 # ---------------------------------------------------------------- Tab 2
 with tab_data:
@@ -345,6 +365,7 @@ with tab_models:
     st.image(
         PROJECT_ROOT / "reports" / "figures" / "confusion_matrix.png",
         caption=f"Confusion matrix — {BEST} at threshold 0.50",
+        use_container_width=True,
     )
 
 # ---------------------------------------------------------------- Tab 4
