@@ -264,18 +264,19 @@ def save_figures(transactions, test, probabilities, best_name, thresholds):
     plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(8, 4))
-    ax.hist(
+    legit_counts, _, _ = ax.hist(
         np.log1p(transactions.loc[transactions["Class"] == 0, "Amount"]),
         bins=50,
         alpha=0.6,
         label="Legitimate",
     )
-    ax.hist(
+    fraud_counts, _, _ = ax.hist(
         np.log1p(transactions.loc[transactions["Class"] == 1, "Amount"]),
         bins=50,
         alpha=0.6,
         label="Fraud",
     )
+    ax.set_ylim(0, max(legit_counts.max(), fraud_counts.max()) * 1.15)
     ax.set_title("Transaction amount (log scale) by class")
     ax.set_xlabel("log(1 + Amount)")
     ax.legend()
@@ -340,9 +341,10 @@ def save_figures(transactions, test, probabilities, best_name, thresholds):
     best_probability = probabilities[best_name]
     predicted = (best_probability >= 0.50).astype(int)
     matrix = confusion_matrix(test["Class"], predicted)
-    fig, ax = plt.subplots(figsize=(5, 4))
+    fig, ax = plt.subplots(figsize=(7, 5.5))
     image = ax.imshow(matrix, cmap="Blues")
-    ax.set_title(f"Confusion matrix — {best_name} (threshold 0.50)")
+    ax.grid(False)
+    ax.set_title("Confusion matrix — Ensemble (threshold 0.50)")
     ax.set_xlabel("Predicted")
     ax.set_ylabel("Actual")
     ax.set_xticks([0, 1])
@@ -351,7 +353,16 @@ def save_figures(transactions, test, probabilities, best_name, thresholds):
     ax.set_yticklabels(["Legitimate", "Fraud"])
     for i in range(2):
         for j in range(2):
-            ax.text(j, i, matrix[i, j], ha="center", va="center")
+            ax.text(
+                j,
+                i,
+                matrix[i, j],
+                ha="center",
+                va="center",
+                fontsize=13,
+                fontweight="bold",
+                color="white" if matrix[i, j] > matrix.max() / 2 else "black",
+            )
     fig.colorbar(image)
     fig.tight_layout()
     fig.savefig(figures / "confusion_matrix.png", dpi=150)
